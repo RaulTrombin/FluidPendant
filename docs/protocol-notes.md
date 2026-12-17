@@ -22,7 +22,7 @@ No lines have been captured from the real DLC32 yet: the laser was offline on 20
 | Source | Format | Notes |
 |---|---|---|
 | `GET /upload?path=/dir` (HTTP 80) | `{"files":[{"name","shortname","size","datetime"}],"path","total","used","occupation","status"}` | `size` = `-1` for directories. Older WebUIs send `"1.20 KB"` strings, which are parsed too. Preferred source. |
-| `$Files/ListGCode=/dir` | JSON in `[JSON:...]` chunks, `{"files":[{"name","size"}],"path"[,"error"]}` | not recursive; hides dotfiles; filters to G-code extensions |
+| `$Files/ListGCode=/dir` | `{"files":[{"name","size"}],"path"[,"error"]}`, either in `[JSON:...]` chunks or (v4.1.1 telnet, seen on a DLC32) **bare, hard-wrapped every 100 characters with CRLF**, splitting keys and names mid-word. Sizes are strings, `"-1"` for directories | not recursive; hides dotfiles; filters to G-code extensions. The session feeds every non-protocol line to the JSON scanner while a listing is in flight |
 | `$SD/List` | `[DIR:` + depth spaces + name `]`, `[FILE: ` + depth spaces + name `|SIZE:n]`, then `[/sd Free:.. Used:.. Total:..]` | **recursive**: slow on big cards (FluidNC feeds the watchdog per entry). Last resort; `SdListWalker` filters one directory out of it. |
 
 `$SD/Run=/path` runs a file from the SD card; paths are relative to `/sd`.

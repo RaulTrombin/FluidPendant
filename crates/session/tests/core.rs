@@ -155,6 +155,30 @@ fn listing_via_listgcode_json() {
 }
 
 #[test]
+fn listing_via_bare_wrapped_json_fluidnc_v4() {
+    // Captured from FluidNC v4.1.1 (DLC32) over telnet: bare JSON, hard-wrapped
+    // every 100 characters, with a status report arriving in between.
+    let mut t = T::new();
+    t.handshake();
+    let (mut outs, now) = (vec![], t.now);
+    t.c.list("/", 0, now, &mut |o| outs.push(o));
+    t.take(outs);
+    assert_eq!(t.last_write(), "$Files/ListGCode=/\n");
+    t.rx("{\"files\":[{\"name\":\"DLC32001.nc\",\"size\":\"8349091\"},{\"name\":\"TTS-PRO TF card-A4\",\"size\":\"-1\"},{\"name\":\r\n");
+    t.rx("<Idle|MPos:0.000,0.000,0.000|FS:0,0>\r\n");
+    t.rx("\"fluidburn.gcode\",\"size\":\"286\"},{\"name\":\"bernunca.gc\",\"size\":\"97129\"},{\"name\":\"fluidfire.gcode\",\"siz\r\n");
+    t.rx("e\":\"1502041\"}],\"path\":\"/\"}\r\nok\r\n");
+    let Some(Event::FileListing { total, entries, .. }) = t.events.last() else { panic!("{:?}", t.events.last()) };
+    let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(*total, 5);
+    assert_eq!(names[0], "TTS-PRO TF card-A4");
+    assert!(entries[0].is_dir());
+    assert!(names.contains(&"fluidfire.gcode") && names.contains(&"DLC32001.nc"));
+    let ff = entries.iter().find(|e| e.name.as_str() == "fluidfire.gcode").unwrap();
+    assert_eq!(ff.size, Some(1502041));
+}
+
+#[test]
 fn listing_falls_back_to_sd_list() {
     let mut t = T::new();
     t.handshake();
