@@ -1,0 +1,89 @@
+name: Release
+
+# Builds the firmware and publishes a GitHub release with ready-to-flash images.
+# Runs on a pushed `v*` tag, or by hand for an existing tag (e.g. one created
+# before this workflow existed).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and release (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    name: Build and publish firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> build/bin/m5stickc-plus2/cargo"
+          cache-directories: ~/.rustup/toolchains/esp
+      - name: Install espup, laze and espflash
+        run: |
+          sudo apt-get update && sudo apt-get install -y libudev-dev
+          cargo install --locked espup laze espflash@4.7.0
+      - name: Install Xtensa Rust 1.95.0.0 (1.100 builds firmware that hangs at boot)
+        run: espup install -t esp32 -v 1.95.0.0
+      - name: Build
+        run: |
+          . ~/export-esp.sh
+          laze -C firmware build -b m5stickc-plus2
+      - name: Package images
+        run: |
+          ELF=build/bin/m5stickc-plus2/cargo/xtensa-esp32-none-elf/release/firmware
+          NAME=fluidpendant-m5stickc-plus2-$TAG
+          mkdir dist
+          # Bootloader + partition table + app in one image, flashed at 0x0.
+          # No padding: the image stops after the app, so the settings
+          # partition (fpstore, 0x400000) is left alone.
+          espflash save-image --chip esp32 --flash-size 8mb \
+            --partition-table firmware/partitions.csv --merge --skip-padding \
+            "$ELF" "dist/$NAME-full.bin"
+          # App only, flashed at 0x10000 (upgrades over an existing install).
+          espflash save-image --chip esp32 --flash-size 8mb \
+            --partition-table firmware/partitions.csv \
+            "$ELF" "dist/$NAME-app.bin"
+          cp "$ELF" "dist/$NAME.elf"
+          cp firmware/partitions.csv dist/partitions.csv
+          (cd dist && sha256sum * > SHA256SUMS)
+          ls -la dist
+      - name: Release notes from CHANGELOG.md
+        run: |
+          VER="${TAG#v}"
+          awk -v v="$VER" '
+            /^## / { if (found) exit; if (index($0, "## " v " ") == 1 || $0 == "## " v) { found=1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          ## Flashing
+
+          Download `…-full.bin` and flash it at offset `0x0`, from a browser with the
+          [Espressif web flasher](https://espressif.github.io/esptool-js/) or with
+          `esptool --chip esp32 write-flash 0x0 <file>-full.bin`.
+          Full instructions: [README → Flashing a release](https://github.com/${{ github.repository }}#flashing-a-release).
+          EOF
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --verify-tag \
+              --title "FluidPendant $TAG" --notes-file notes.md
+          fi
