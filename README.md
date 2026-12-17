@@ -45,7 +45,48 @@ Pin map, power behaviour and quirks found on real hardware: [docs/hardware.md](d
 | A‑menu → **Power off** | switch the pendant off during a job without pausing it |
 | Factory reset | hold **A** while powering on for 5 s, release, press **B** |
 
-## Building and flashing
+## Flashing a release
+
+You don't need a Rust toolchain for this. Each [release](https://github.com/RaulTrombin/FluidPendant/releases/latest) has these files:
+
+| File | What it is |
+|---|---|
+| `fluidpendant-m5stickc-plus2-vX.Y.Z-full.bin` | bootloader, partition table and app in one image. **Flash at `0x0`.** Use this one. |
+| `fluidpendant-m5stickc-plus2-vX.Y.Z-app.bin` | app only, flashed at `0x10000`, for upgrading a pendant that already runs FluidPendant |
+| `fluidpendant-m5stickc-plus2-vX.Y.Z.elf` | ELF with symbols, for `espflash` and `tools/devctl.py` log decoding |
+| `partitions.csv`, `SHA256SUMS` | the partition table and checksums |
+
+Connect the M5StickC Plus2 with a USB‑C **data** cable. Then use one of these three options.
+
+**Option 1: in the browser** (Chrome or Edge on any OS)
+
+1. Open the [Espressif web flasher](https://espressif.github.io/esptool-js/), click **Connect** and pick the pendant's serial port.
+2. Set **Flash Address** to `0x0`, choose the `…-full.bin` file and click **Program**.
+3. When it finishes, press the PWR button or unplug and replug the pendant.
+
+**Option 2: esptool** (`pip install esptool`)
+
+```sh
+esptool --chip esp32 --port /dev/ttyACM0 write-flash 0x0 fluidpendant-m5stickc-plus2-vX.Y.Z-full.bin
+```
+
+On Windows, use the COM port instead (e.g. `COM5`). esptool versions before 5 spell the commands `esptool.py` and `write_flash`.
+
+**Option 3: espflash** (`cargo install espflash`)
+
+```sh
+espflash flash --chip esp32 --flash-size 8mb --partition-table partitions.csv fluidpendant-m5stickc-plus2-vX.Y.Z.elf
+```
+
+Notes:
+
+- The full image ends after the app, so the saved settings in the `fpstore` partition (`0x400000`) survive an upgrade. To start clean, erase first with `esptool --chip esp32 erase-flash`, or do a factory reset on the pendant (see [Buttons](#buttons)).
+- If the port doesn't show up on Linux, add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again).
+- On first boot the pendant starts its Wi‑Fi setup hotspot. Scan the QR code on its screen with your phone.
+
+To make a release: push a `vX.Y.Z` tag. The [Release workflow](.github/workflows/release.yml) builds the firmware and publishes the files above, with the notes taken from that version's section in [CHANGELOG.md](CHANGELOG.md). For a tag that already exists, run the workflow by hand and pass the tag.
+
+## Building from source
 
 Linux host, the M5StickC Plus2 connected over USB.
 
