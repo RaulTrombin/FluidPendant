@@ -7,6 +7,8 @@ and rebuilds `SHOT` screenshots from the log into PNG files.
 
   tools/devctl.py <elf> [--seconds N] [--no-reset]
                   [--keys "w3000 a w500 b s"]   # wNNN = wait ms, others sent as-is
+                                                # ?Text: stop the remaining keys unless the
+                                                # last `screen ->` line contains Text (spaces ignored)
                   [--shots DIR]
 
 `espflash monitor` cannot attach on this board, hence this tool.
@@ -28,6 +30,7 @@ a = ap.parse_args()
 dp = subprocess.Popen(["defmt-print", "-e", a.elf], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                       stderr=subprocess.STDOUT)
 shot = {"data": None, "n": 0}
+last_screen = {"line": ""}
 os.makedirs(a.shots, exist_ok=True)
 
 def save_png(data, path):
@@ -48,6 +51,8 @@ def save_png(data, path):
 def reader():
     for raw in dp.stdout:
         line = raw.decode("utf-8", "replace").rstrip()
+        if "screen ->" in line:
+            last_screen["line"] = line
         if "SHOT begin" in line:
             shot["data"] = []
             continue
@@ -101,6 +106,15 @@ try:
             dp.stdin.flush()
         if keys and time.time() >= next_key_t:
             k = keys.pop(0)
+            if k.startswith("?") and len(k) > 1:
+                seen = last_screen["line"].replace(" ", "")
+                if k[1:].replace(" ", "") in seen:
+                    print(f"[devctl] guard ok: {k[1:]}", flush=True)
+                else:
+                    print(f"[devctl] guard FAILED: wanted {k[1:]!r}, screen is {last_screen['line']!r}; "
+                          f"dropping {len(keys)} remaining keys", flush=True)
+                    keys.clear()
+                continue
             if k.startswith("w") and k[1:].isdigit():
                 next_key_t = time.time() + int(k[1:]) / 1000
             else:
