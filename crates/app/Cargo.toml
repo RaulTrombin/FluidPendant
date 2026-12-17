@@ -1,0 +1,23 @@
+[package]
+name = "app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "FluidPendant application state machine (no_std, hardware-free)"
+publish = false
+
+[dependencies]
+fluidnc-proto = { path = "../fluidnc-proto" }
+heapless = { version = "0.8", features = ["serde"] }
+serde = { version = "1", default-features = false, features = ["derive"] }
+defmt = { version = "1", optional = true }
+
+[dev-dependencies]
+postcard = { version = "1", default-features = false, features = ["heapless"] }
+
+[features]
+defmt = ["dep:defmt", "fluidnc-proto/defmt"]
+
+[lints]
+workspace = true

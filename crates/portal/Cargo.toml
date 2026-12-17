@@ -1,0 +1,20 @@
+[package]
+name = "portal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Captive-portal pieces for Wi-Fi provisioning: DHCP, DNS, HTTP, form (no_std)"
+publish = false
+build = "build.rs"
+
+[dependencies]
+heapless = "0.8"
+fluidnc-proto = { path = "../fluidnc-proto" }
+app = { path = "../app" }
+
+[build-dependencies]
+miniz_oxide = "0.8"
+
+[lints]
+workspace = true

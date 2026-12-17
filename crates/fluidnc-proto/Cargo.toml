@@ -1,0 +1,21 @@
+[package]
+name = "fluidnc-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "FluidNC protocol helpers: status/line/file-list parsers, jog safety, ETA, job tracking (no_std)"
+publish = false
+
+[dependencies]
+heapless = "0.8"
+defmt = { version = "1", optional = true }
+
+[dev-dependencies]
+proptest = "1"
+
+[features]
+defmt = ["dep:defmt", "heapless/defmt-03"]
+
+[lints]
+workspace = true

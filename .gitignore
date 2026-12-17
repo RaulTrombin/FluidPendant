@@ -1,0 +1,16 @@
+# Build outputs
+/build/
+/target/
+**/target/
+*.bin
+*.map
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FluidPendant setup</title>
+<style>
+:root{--bg:#0b0d12;--panel:#1a1e27;--fg:#eceef2;--dim:#8b93a1;--acc:#ff8c00;--ok:#28c85a;--bad:#e62d2d}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:460px;margin:auto;padding:16px}h1{font-size:22px;margin:4px 0 16px}h1 b{color:var(--acc)}
+section{background:var(--panel);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border-radius:8px;border:1px solid #333a48;background:#0f1218;color:var(--fg);font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:8px;background:var(--acc);color:#111;font-weight:700;font-size:17px;margin-top:14px}
+button.s{background:#2a3040;color:var(--fg);font-weight:500;margin-top:8px}
+#nets div{display:flex;justify-content:space-between;padding:10px 8px;border-bottom:1px solid #2a3040;cursor:pointer}
+#nets div:hover{background:#232838}.r{color:var(--dim);font-size:13px}
+details summary{cursor:pointer;color:var(--dim)}.row{display:flex;gap:8px}.row>div{flex:1}
+#msg{padding:12px;border-radius:8px;margin-top:12px;display:none}.ok{background:#123d22}.bad{background:#4a1414}.wait{background:#2a3040}
+small{color:var(--dim)}
+</style></head><body><main>
+<h1>Fluid<b>Pendant</b> setup</h1>
+<form id="f">
+<section><label>Wi-Fi network</label><div id="nets"><small>Scanning…</small></div>
+<button type="button" class="s" onclick="scan()">Rescan</button>
+<label for="ssid">Network name (SSID)</label><input id="ssid" name="ssid" maxlength="32" required autocomplete="off">
+<label for="pw">Password</label><input id="pw" name="pw" type="password" maxlength="64" autocomplete="off">
+</section>
+<section><details><summary>Advanced</summary>
+<label>Static IP (leave empty for DHCP)</label><input name="ip" placeholder="192.168.1.50" inputmode="decimal">
+<div class="row"><div><label>Gateway</label><input name="gw" inputmode="decimal"></div><div><label>Netmask</label><input name="mask" placeholder="255.255.255.0" inputmode="decimal"></div></div>
+<label>DNS</label><input name="dns" inputmode="decimal">
+<label>Device name (also mDNS hostname)</label><input name="name" maxlength="24" placeholder="fluidpendant">
+<label>FluidNC hosts (optional, comma separated, ip or ip:port)</label><input name="hosts" placeholder="192.168.1.60, 192.168.1.61:23">
+</details></section>
+<button>Connect</button>
+<div id="msg"></div>
+</form>
+<p><small>The pendant tests the connection before saving. This page needs no internet.</small></p>
+</main><script>
+const $=s=>document.querySelector(s);
+function bars(r){return r>-55?'▂▄▆█':r>-65?'▂▄▆':r>-75?'▂▄':'▂'}
+async function scan(){$('#nets').innerHTML='<small>Scanning…</small>';
+ try{const j=await (await fetch('/scan')).json();
+ $('#nets').innerHTML=j.length?'':'<small>No networks found</small>';
+ j.forEach(n=>{const d=document.createElement('div');d.innerHTML='<span></span><span class="r"></span>';
+ d.children[0].textContent=(n.lock?'🔒 ':'')+n.ssid;d.children[1].textContent=bars(n.rssi)+' '+n.rssi;
+ d.onclick=()=>{$('#ssid').value=n.ssid;$('#pw').focus()};$('#nets').appendChild(d)})}
+ catch(e){$('#nets').innerHTML='<small>Scan failed</small>'}}
+function msg(c,t){const m=$('#msg');m.className=c;m.style.display='block';m.textContent=t}
+$('#f').onsubmit=async e=>{e.preventDefault();msg('wait','Testing connection…');
+ const b=new URLSearchParams(new FormData($('#f')));
+ try{await fetch('/connect',{method:'POST',body:b,headers:{'Content-Type':'application/x-www-form-urlencoded'}})}catch(e){}
+ for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,1000));
+  try{const s=await (await fetch('/status')).json();
+   if(s.state=='ok'){msg('ok','Connected! IP '+s.ip+'. Saved — the pendant is leaving setup mode; you can close this page.');return}
+   if(s.state=='fail'){msg('bad','Could not connect: '+(s.why||'check the password')+'.');return}}catch(e){}}
+ msg('bad','No answer from the pendant. If it shows "Connected", setup is done.')};
+scan();
+</script></body></html>

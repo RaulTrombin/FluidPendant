@@ -1,0 +1,16 @@
+[package]
+name = "session"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Sans-IO FluidNC telnet session core (no_std)"
+publish = false
+
+[dependencies]
+app = { path = "../app" }
+fluidnc-proto = { path = "../fluidnc-proto" }
+heapless = "0.8"
+
+[lints]
+workspace = true

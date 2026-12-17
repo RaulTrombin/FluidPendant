@@ -1,0 +1,16 @@
+apps:
+  - name: firmware
+    context:
+      - ariel-os
+    selects:
+      - ?release
+      - radio-esp-raw
+    env:
+      global:
+        # The executor thread polls deep async stacks (sequential-storage,
+        # embassy-net + smoltcp during discovery, rendering): 8 KiB and then
+        # 16 KiB overflowed on the device. See ADR 7.
+        executor_stacksize_required:
+          - "24576"
+        FEATURES:
+          - firmware/debug-console

@@ -1,0 +1,48 @@
+# FluidPendant — laze project
+imports:
+  - git:
+      url: https://github.com/ariel-os/ariel-os
+      tag: v0.6.0
+    dldir: ariel-os
+
+contexts:
+  # ESP32-PICO-V3-02: classic ESP32 with 8 MiB flash, 2 MiB PSRAM (PSRAM unused, see ADR 1).
+  - name: esp32-pico-v3-02
+    parent: esp32
+    env:
+      CHIP_NVM_SIZE_BYTES: "$(8192 * 1024)"
+
+builders:
+  # Out-of-tree board: Ariel OS cannot load SBD files out of tree (v0.6.0),
+  # so the pin map lives in `firmware/src/board.rs`.
+  - name: m5stickc-plus2
+    parent: esp32-pico-v3-02
+    env:
+      RUSTFLAGS:
+        # Ariel OS v0.6.0 has no ariel-os-boards fallback for unknown boards.
+        # Reuse the (empty) generated devkitc board module: its init() is a
+        # no-op and its only pin group (button0 = GPIO0) is never taken.
+        - --cfg context=\"espressif-esp32-devkitc\"
+
+modules:
+  # Ariel OS radio/scheduler glue for esp-radio, *without* Ariel's own
+  # Wi-Fi/network stack (which is STA-only with build-time credentials).
+  # The firmware drives esp-radio + embassy-net itself. See ADR 1 / ADR 3.
+  - name: radio-esp-raw
+    context:
+      - esp
+    selects:
+      - alloc
+      - multi-core:
+          - core-affinity
+    env:
+      global:
+        isr_stacksize_required:
+          - "32768"
+        heapsize_required:
+          - ${esp_wifi_heapsize_required}
+        FEATURES:
+          - firmware/radio
+
+subdirs:
+  - firmware

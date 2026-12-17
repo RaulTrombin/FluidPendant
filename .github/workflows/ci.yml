@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  host:
+    name: Host tests (fmt, clippy, test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Ariel OS import (needed to load the workspace)
+        run: sh tools/fetch-imports.sh
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      # Plain `cargo fmt` (no --all): --all would also format the imported
+      # Ariel OS checkout, which is a path dependency.
+      - run: cargo fmt -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: Render UI snapshots
+        run: cargo run -p ui --example snapshots -- target/snapshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-snapshots
+          path: target/snapshots/*.png
+
+  firmware:
+    name: Firmware (m5stickc-plus2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> build/bin/m5stickc-plus2/cargo"
+          cache-directories: ~/.rustup/toolchains/esp
+      - name: Install espup and laze
+        run: cargo install --locked espup laze
+      - name: Install Xtensa Rust 1.95.0.0 (1.100 builds firmware that hangs at boot)
+        run: espup install -t esp32 -v 1.95.0.0
+      - name: Build
+        run: |
+          . ~/export-esp.sh
+          laze -C firmware build -b m5stickc-plus2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-elf
+          path: build/bin/m5stickc-plus2/cargo/xtensa-esp32-none-elf/release/firmware
