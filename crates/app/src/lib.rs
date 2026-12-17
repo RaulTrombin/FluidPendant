@@ -628,13 +628,21 @@ fn input(m: &mut Model, b: Button, p: Press, now: u64, fx: &mut Effects) {
     if b == Button::Pwr && p == Press::Down {
         m.pwr_down = true;
         if m.machine_moving() {
-            push(fx, Effect::Realtime(realtime::FEED_HOLD));
-            if matches!(m.screen, Screen::Jog { .. }) {
-                push(fx, Effect::Realtime(realtime::JOG_CANCEL));
+            // FluidNC ignores feed hold while homing ("use Reset instead"),
+            // so the only way to stop a homing cycle is a soft reset. It
+            // aborts homing into Alarm; the user re-homes afterwards.
+            let homing = m.state() == State::Home;
+            if homing {
+                push(fx, Effect::Realtime(realtime::SOFT_RESET));
+            } else {
+                push(fx, Effect::Realtime(realtime::FEED_HOLD));
+                if matches!(m.screen, Screen::Jog { .. }) {
+                    push(fx, Effect::Realtime(realtime::JOG_CANCEL));
+                }
             }
             play(m, fx, Sound::Click);
             wake(m, now, fx);
-            toast(m, "FEED HOLD", now);
+            toast(m, if homing { "RESET" } else { "FEED HOLD" }, now);
             return;
         }
     }

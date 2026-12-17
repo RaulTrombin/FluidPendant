@@ -257,6 +257,32 @@ fn pwr_is_feed_hold_on_every_screen_while_running() {
 }
 
 #[test]
+fn pwr_while_homing_is_soft_reset_on_every_screen() {
+    // FluidNC: "Feedhold ignored while homing; use Reset instead" (seen on a
+    // DLC32 with v4.1.1), so PWR must reset, not hold, during homing.
+    let mut h = H::connected();
+    h.status("<Home|MPos:38.15,402.08,0|FS:1500,0>");
+    let screens = [
+        Screen::Dashboard { page: DashPage::Job },
+        Screen::Menu { sel: 5 },
+        Screen::Jog { sel: 0, step: 1, feed: 1, last_jog: None, tilt_armed: false },
+        Screen::Settings { sel: 0 },
+    ];
+    for s in screens {
+        h.m.screen = s.clone();
+        let fx = h.press(Button::Pwr, Press::Down);
+        assert_eq!(fx.first(), Some(&Effect::Realtime(realtime::SOFT_RESET)), "screen {s:?}");
+        assert!(!fx.contains(&HOLD), "no feed hold while homing: {s:?}");
+        h.press(Button::Pwr, Press::Short);
+        h.press(Button::Pwr, Press::Up);
+    }
+    // Dimmed: still resets.
+    h.m.dim = 2;
+    let fx = h.press(Button::Pwr, Press::Down);
+    assert_eq!(fx.first(), Some(&Effect::Realtime(realtime::SOFT_RESET)));
+}
+
+#[test]
 fn pwr_in_jog_also_cancels_jog() {
     let mut h = H::connected();
     h.m.screen = Screen::Jog { sel: 0, step: 1, feed: 1, last_jog: None, tilt_armed: false };
