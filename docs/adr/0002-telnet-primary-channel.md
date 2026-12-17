@@ -10,5 +10,5 @@ Status: accepted (2026-12-16)
 - One socket, one parser (`fluidnc-proto`) and one sans-IO core (`crates/session`) keep the code small and testable.
 
 **Consequences.**
-- FluidNC v4 allows 2 telnet clients (`MAX_TLNT_CLIENTS`). A refusal or immediate close within 1.5 s of connecting, before identification, is reported as **busy**. A later close is reported as **link lost**.
+- FluidNC v4 allows 2 telnet clients (`MAX_TLNT_CLIENTS`) according to its source; a real v4.1.1 build accepted at least 4 (see `docs/protocol-notes.md`). A refusal or immediate close within 1.5 s of connecting, before identification, is reported as **busy**. A later close is reported as **link lost**.
 - Listings over telnet arrive as `[JSON:...]` chunks of ~120 chars. The parser streams them with bounded memory and supports paging (two passes when a folder exceeds one page). The HTTP JSON format is also parsed (`JsonFilesScanner`) for future use.
