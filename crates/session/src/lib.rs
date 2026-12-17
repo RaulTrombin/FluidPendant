@@ -246,7 +246,32 @@ impl Core {
         }
     }
 
+    /// FluidNC v4 telnet sends the `$Files/ListGCode` JSON bare, hard-wrapped
+    /// every 100 characters (no `[JSON:...]` wrapper). While such a listing is
+    /// in flight, every line that is not a protocol line is a JSON chunk.
+    fn bare_json_chunk(&self, line: &str) -> bool {
+        if !matches!(self.current, Some((Op::List { sdlist: false, .. }, _))) {
+            return false;
+        }
+        let l = line.trim();
+        let bracket_msg = l.strip_prefix('[').and_then(|r| r.chars().next()).is_some_and(|c| c.is_ascii_uppercase());
+        !(l.is_empty()
+            || l == "ok"
+            || l.starts_with("error:")
+            || l.starts_with("ALARM:")
+            || l.starts_with("Grbl ")
+            || (l.starts_with('<') && l.ends_with('>'))
+            || bracket_msg)
+    }
+
     fn on_line(&mut self, line: &str, now: u64, out: &mut impl FnMut(Out)) {
+        if self.bare_json_chunk(line) {
+            // Untrimmed: a wrap can fall on a space inside a file name.
+            if let Some(l) = self.listing.as_mut() {
+                self.json.feed(line, |e| l.push(e));
+            }
+            return;
+        }
         match classify(line) {
             Line::Status(s) => {
                 if let Ok(r) = status::parse(s) {
