@@ -6,7 +6,7 @@ A pocket network remote for [FluidNC](https://github.com/bdring/FluidNC) CNC and
 
 ![FluidPendant screens](docs/images/screens.png)
 
-It finds FluidNC controllers on your Wi‑Fi and shows live status. While a job runs you see its progress, elapsed time and an estimate of the time left, and a tune plays when it finishes. From the pendant you can start SD-card jobs, jog, home, unlock, adjust overrides and run macros. Every action that can move the machine needs a confirm gesture, and **PWR is a panic feed hold on every screen**.
+It finds FluidNC controllers on your Wi‑Fi and shows live status. While a job runs you see its progress, elapsed time and an estimate of the time left, and a tune plays when it finishes. From the pendant you can start SD-card jobs, jog, home, unlock, adjust overrides and run macros. Every action that can move the machine needs a confirm gesture, and **PWR is a panic stop on every screen** (feed hold, or a reset while homing).
 
 > **⚠️ Safety.** This remote controls machines that can injure people and start fires: lasers, spindles, moving gantries. It is new software and has been tested on one machine. Keep the controller's own emergency stop within reach, never leave a running machine unattended, and read [the safety model](docs/adr/0006-safety-model.md) before use. No warranty: see the licence.
 
@@ -41,7 +41,7 @@ Pin map, power behaviour and quirks found on real hardware: [docs/hardware.md](d
 |---|---|
 | **A** | select / confirm · **hold A** to confirm dangerous actions |
 | **B** | next · **hold B** back |
-| **PWR** | **feed hold while the machine moves** (any screen); otherwise dims the screen · hold 2 s: power-off prompt |
+| **PWR** | **feed hold while the machine moves** (any screen; **reset** while homing, since FluidNC ignores feed hold there); otherwise dims the screen · hold 2 s: power-off prompt |
 | A‑menu → **Power off** | switch the pendant off during a job without pausing it |
 | Factory reset | hold **A** while powering on for 5 s, release, press **B** |
 
