@@ -44,11 +44,11 @@ The machine is the 40 W-class CO2 laser on an MKS DLC32 v2.1 running FluidNC v4.
 
 ## Battery life
 
-The pendant has no serial link on battery, so the host watches it over Wi‑Fi instead: a ping every 30 s (`tools/battery-watch.sh`) logs when it is reachable. When it stops answering, it has died.
+The pendant has no serial link on battery, so the host watches it over Wi‑Fi instead: every 30 s `tools/battery-watch.sh` tries a TCP connect to port 80 (the pendant does not answer ICMP ping; "connection refused" means alive). With `PENDANT_MAC` set it follows the pendant to a new DHCP address. When it stops answering for 5 minutes, it has died.
 
 1. Charge to full (the battery icon stops showing charging), note the brightness and screen-timeout settings.
 2. Unplug USB at a known time, leave it connected to the controller on the dashboard (the normal use case).
-3. Run `tools/battery-watch.sh <pendant-ip>` on the host until the pendant stops answering.
+3. Run `PENDANT_MAC=<mac> tools/battery-watch.sh <pendant-ip>` on the host until the pendant stops answering.
 4. Record two runs if possible: screen always on (worst case), and the default timeout.
 
 ## Results
@@ -93,3 +93,16 @@ Other observations:
 - A dimmed screen swallows the first press (by design), and a screenshot taken while dimmed can show a stale frame. Send a wake press first when driving the pendant with `devctl.py`.
 - Executor stack headroom read 528 B (+~5 KiB unpainted) at the start and **176 B** after the homing reset, alarm banner, overrides and job (same firmware session). The real margin is probably ~5 KiB more, but this needs a look before release.
 - `devctl.py` screenshots are unreliable: some frames lose data (magenta fill) and some requests produce no `SHOT` frame at all. The controller's own status reports were used as the record instead.
+
+### Battery, run 1, 2026-12-17
+
+**1 h 21 min** on battery: unplugged at 16:28:34, last reply at 17:50:29, and the owner confirmed the pendant was off with a flat battery.
+
+Read it as a rough lower bound, not a clean figure:
+
+- The pendant had been on USB all session, but a full charge at the start was not confirmed.
+- Mixed profile: about 28 min connected on the dashboard. Then the controller was switched off, and about 12 min followed on LINK LOST with reconnect retries. The controller came back at a new DHCP address, which the pendant could not follow (#19), so the pendant was power-cycled. About 40 min connected followed.
+- During the LINK LOST period the pendant also left Wi‑Fi and rejoined with a new address (#18). The first version of the watch script took that for a dead battery at 28 min; it now follows the pendant by MAC.
+- Brightness and screen timeout were left at their current settings (not recorded).
+
+Run 2 should start from a confirmed full charge, keep the controller on throughout, and record the display settings (#13).
