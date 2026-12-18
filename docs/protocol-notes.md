@@ -2,13 +2,13 @@
 
 Taken from the FluidNC **v4.1.1** source (`Report.cpp`, `FileCommands.cpp`, `JSONEncoder.cpp`, `WebUI/*`). The parsers live in `crates/fluidnc-proto`; `tools/fake-fluidnc` emits the same formats.
 
-No lines have been captured from the real DLC32 yet: the laser was offline on 2026-12-16. Add real captures to the tests when it is reachable (only read-only `?`, `$I` and listing commands).
+Real captures from the DLC32 (2026-12-17) are in the session tests, and the full run is in [real-machine-test.md](real-machine-test.md). Add new captures to the tests the same way (read-only `?`, `$I` and listing commands are fine to run at any time).
 
 ## Telnet (TCP 23)
 
 - Banner on connect: `Grbl 4.0 [FluidNC v4.1.1 (esp32-wifi) '$' for help]`. The text comes from the setting `Start/Message`, default `Grbl \V [FluidNC \B (\X) \H]`, so users can change it. **Identify with `$I` as well**, not the banner alone.
 - `$I` → `[VER:4.0 FluidNC v4.1.1 (esp32-wifi) :<machine name>]`, `[OPT:...]`, then `ok`.
-- `MAX_TLNT_CLIENTS = 2` in v4 (the spec assumed 1). The pendant still treats a refused or immediately closed socket as "busy".
+- `MAX_TLNT_CLIENTS = 2` in the v4 source, but a DLC32 on v4.1.1 accepted the pendant plus three more telnet clients at once (2026-12-17). The pendant still treats a refused or immediately closed socket as "busy".
 - Status: `<State|MPos:x,y,z|Bf:..|Ln:..|FS:feed,spindle|Pn:..|WCO:..|Ov:f,r,s|A:SCFM|SD:pct,path>`
   - State: `Idle Run Hold:0/1 Jog Home Alarm Check Door:0-3 Sleep Starting`. A jog cancel during Hold reports `Jog`.
   - `WCO` appears every 10 reports when idle and every 30 when busy, and `Ov` likewise. The parser caches both (`MachineStatus`).

@@ -15,4 +15,4 @@ Status: accepted (2026-12-16). The machine is a 40 W-class CO2 laser: every rule
 
 **Why "go to zero" moves only X/Y.** A laser's Z zero is not a safe travel height, and a blind Z move on a mill could crash. `G90 G0 X0 Y0` is the least surprising "return".
 
-**Testing on the real machine.** No motion or laser command has been sent to the real laser. Development used `tools/fake-fluidnc` (which flags every motion line in its log) and the host simulator `tools/sim`.
+**Testing on the real machine.** Development used `tools/fake-fluidnc` (which flags every motion line in its log) and the host simulator `tools/sim`. Homing, jog and the PWR stop were then run on the real laser with the tube supply off; see `docs/real-machine-test.md`.

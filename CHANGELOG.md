@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Found while testing on the real laser (DLC32, FluidNC v4.1.1); see `docs/real-machine-test.md`.
+
+- **Safety:** PWR during homing now sends a soft reset. FluidNC ignores feed hold while homing, so PWR used to show "FEED HOLD" while the machine kept moving.
+- The SD browser showed "Empty" on FluidNC v4.1.1, which sends the `$Files/ListGCode` JSON bare and wrapped every 100 characters. The session now reads that form too.
+- `tools/devctl.py`: `?Text` guard tokens stop a key sequence unless the pendant is on the expected screen.
+- `tools/battery-watch.sh`: logs how long the pendant stays reachable on battery.
+
 ## 0.1.0 — 2026-12-16
 
 First version.

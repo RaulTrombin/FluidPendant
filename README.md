@@ -133,8 +133,9 @@ Architecture and decisions: [docs/adr/](docs/adr/). Start with [ADR 7](docs/adr/
 Version **0.1.0**, the first version.
 
 - **Verified on the device:** Wi‑Fi provisioning from a phone, discovery of a real DLC32 (about 5 s), the live session and dashboard, and powering off mid-job.
-- **Not yet exercised on a real machine:** homing, jog, job start, overrides and macros. These are covered by host tests and the simulator.
-- **Not measured:** battery life.
+- **Run on a real machine** (DLC32, FluidNC v4.1.1, laser tube supply off): unlock, homing, jog and the jog dead-man, PWR stop during jog, job and homing, go to XY zero, overrides, SD job start with hold and resume, soft reset and tilt-jog. Results and findings: [docs/real-machine-test.md](docs/real-machine-test.md).
+- **Not yet exercised on a real machine:** macros (none configured on the test machine).
+- **Battery life:** first run 1 h 21 min, a rough lower bound (full charge not confirmed, mixed connected/link-lost profile). See [docs/real-machine-test.md](docs/real-machine-test.md#battery-run-1-2026-12-17); a clean run is tracked in #13.
 
 See [CHANGELOG.md](CHANGELOG.md).
 
